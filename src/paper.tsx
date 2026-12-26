@@ -824,6 +824,40 @@ const ASMR_REMAP: Record<string, string> = {
   stamp: 'tape',
 };
 
+export interface ExportSfxCue {
+  url: string;
+  startFrame: number;
+  volume: number;
+  rate: number;
+  durationInFrames: number;
+}
+
+export interface ExportBgmCue {
+  url: string;
+  startFromSec: number;
+  volume: number;
+  seamless: boolean;
+  loop: boolean;
+}
+
+export interface ExportVoiceCue {
+  url: string;
+  volume: number;
+}
+
+export interface AudioExportCollector {
+  currentGlobalFrame: number;
+  sfx: Map<string, ExportSfxCue>;
+  bgm: ExportBgmCue | null;
+  voice: ExportVoiceCue | null;
+}
+
+let activeAudioCollector: AudioExportCollector | null = null;
+
+export const setAudioExportCollector = (collector: AudioExportCollector | null) => {
+  activeAudioCollector = collector;
+};
+
 export const Sfx: React.FC<{
   name: string;
   from?: number;
@@ -832,6 +866,7 @@ export const Sfx: React.FC<{
   durationInFrames?: number;
 }> = ({name, from = 0, volume = 0.85, rate = 1, durationInFrames}) => {
   const cfg = useCollage();
+  const localFrame = useCurrentFrame();
   if (cfg.sfxMode === 'off') return null;
 
   let actualName = name;
@@ -848,9 +883,26 @@ export const Sfx: React.FC<{
   const v = Math.max(0, Math.min(2, volume * cfg.sfxVolume * volMult));
   if (v <= 0.001) return null;
   const dur = durationInFrames ?? SFX_DURATIONS[actualName] ?? 24;
+  const src = staticFile(`sfx/${actualName}.wav`);
+
+  if (activeAudioCollector) {
+    const sequenceOrigin = activeAudioCollector.currentGlobalFrame - localFrame;
+    const startFrame = Math.max(0, sequenceOrigin + from);
+    const key = `${startFrame}|${src}|${actualRate.toFixed(3)}|${v.toFixed(3)}`;
+    if (!activeAudioCollector.sfx.has(key)) {
+      activeAudioCollector.sfx.set(key, {
+        url: src,
+        startFrame,
+        volume: v,
+        rate: actualRate,
+        durationInFrames: dur,
+      });
+    }
+  }
+
   return (
     <Sequence from={from} durationInFrames={dur} layout="none">
-      <Audio src={staticFile(`sfx/${actualName}.wav`)} volume={v} playbackRate={actualRate} pauseWhenBuffering={false} />
+      <Audio src={src} volume={v} playbackRate={actualRate} pauseWhenBuffering={false} />
     </Sequence>
   );
 };
@@ -880,6 +932,24 @@ export const Bgm: React.FC<{track?: BgmTrack; seamless?: boolean}> = ({track, se
 
   const bgmSrc = custom ? resolveMediaUrl(custom) : staticFile(`sfx/${chosen}.wav`);
   const startFromFrames = custom && cfg.audioStartSec > 0 ? Math.round(cfg.audioStartSec * fps) : undefined;
+
+  if (activeAudioCollector) {
+    if (hasBgm) {
+      activeAudioCollector.bgm = {
+        url: bgmSrc,
+        startFromSec: custom && cfg.audioStartSec > 0 ? cfg.audioStartSec : 0,
+        volume: base,
+        seamless,
+        loop: !startFromFrames,
+      };
+    }
+    if (voice) {
+      activeAudioCollector.voice = {
+        url: resolveMediaUrl(voice),
+        volume: 1,
+      };
+    }
+  }
 
   return (
     <>
@@ -929,7 +999,7 @@ const DeskCraftStage: React.FC<{
   const tilt = isWide ? -1.1 + jit('deskTilt', f, 0.25) : jit('deskTilt', f, 0.25);
 
   return (
-    <AbsoluteFill style={{...cuttingMat(palette.desk), overflow: 'hidden'}}>
+    <AbsoluteFill data-craft-stage="true" style={{...cuttingMat(palette.desk), overflow: 'hidden'}}>
       <CraftFilters />
       {/* Ambient cut-paper scraps scattered on the craft desk */}
       <svg width={width} height={height} style={{position: 'absolute', inset: 0, pointerEvents: 'none', filter: SOFT_SHADOW}}>
@@ -991,7 +1061,7 @@ export const CraftStage: React.FC<{
   // Native 9:16 vertical — avoids subscribing CraftStage to useCurrentFrame!
   if (width === W && height === H) {
     return (
-      <AbsoluteFill style={{backgroundColor: bgColor, overflow: 'hidden'}}>
+      <AbsoluteFill data-craft-stage="true" style={{backgroundColor: bgColor, overflow: 'hidden'}}>
         <CraftFilters />
         {children}
         <DeskLighting />

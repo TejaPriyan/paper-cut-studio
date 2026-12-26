@@ -1,9 +1,15 @@
 /**
- * 100% Client-Side Studio helpers for static GitHub Pages deployments:
- * - Automatic detection of local Node/Remotion server vs static GitHub Pages mode
+ * 100% Client-Side Studio helpers for static deployments (Vercel / GitHub Pages):
+ * - Automatic detection of local Node/Remotion server vs static mode
  * - Browser-native AI background removal (@imgly/background-removal) + tight canvas smart crop + arm-color matching
- * - In-browser live video recording via MediaRecorder + Region Capture (CropTarget)
+ * - Universal in-browser MP4 / WebM / GIF exporter with synced BGM, voiceover & Foley SFX
+ *   (works on desktop & mobile Chrome, Safari, Edge, Firefox without screen-sharing permissions)
  */
+
+import {ArrayBufferTarget, Muxer} from 'mp4-muxer';
+import {applyPalette, GIFEncoder, quantize} from 'gifenc';
+import {type AudioExportCollector, setAudioExportCollector} from '../paper';
+import {assetUrl} from './assetUrl';
 
 export async function checkHasLocalServer(): Promise<boolean> {
   try {
@@ -190,78 +196,825 @@ export async function cutoutInBrowser(
   return {...framed, bgRemoved: true};
 }
 
-/**
- * Captures the live @remotion/player element with synced audio directly in Chrome/Edge
- * on static GitHub Pages (using Region Capture CropTarget when available + MediaRecorder).
- */
-export async function recordPlayerInBrowser(
-  targetEl: HTMLElement,
-  durationMs: number,
-  onProgress: (pct: number) => void,
-  onStartPlayback: () => void,
-): Promise<{blobUrl: string; filenameExt: string}> {
-  if (!navigator.mediaDevices?.getDisplayMedia) {
-    throw new Error('Browser recording requires Chrome or Edge desktop (or run `npm run web` locally for full MP4 export).');
-  }
+// ============================================================================
+// Universal Client-Side Video (MP4 / WebM) & GIF Exporter
+// Works on desktop & mobile browsers without getDisplayMedia screen sharing!
+// ============================================================================
 
-  const stream = await navigator.mediaDevices.getDisplayMedia({
-    video: {displaySurface: 'browser', frameRate: 30} as MediaTrackConstraints,
-    audio: true,
-    // @ts-expect-error Chrome current-tab hint
-    preferCurrentTab: true,
-    selfBrowserSurface: 'include',
+export interface ExportablePlayerHandle {
+  pause: () => void;
+  play: () => void;
+  seekTo: (frame: number) => void;
+  mute: () => void;
+  unmute: () => void;
+  isMuted: () => boolean;
+  isPlaying: () => boolean;
+}
+
+export interface ClientExportOptions {
+  playerWrapEl: HTMLElement;
+  playerRef: ExportablePlayerHandle;
+  compositionWidth: number;
+  compositionHeight: number;
+  durationInFrames: number;
+  fps?: number;
+  stopMotionStep?: number;
+  outputType: 'mp4' | 'gif';
+  quality: 'fast' | 'full';
+  hasAudioExpected: boolean;
+  onProgress: (pct: number) => void;
+}
+
+const dataUriCache = new Map<string, string>();
+const xmlSerializer = new XMLSerializer();
+
+async function fetchAsDataUri(url: string): Promise<string> {
+  if (!url || url.startsWith('data:')) return url;
+  const cached = dataUriCache.get(url);
+  if (cached) return cached;
+
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to load asset: ${url}`);
+  const blob = await res.blob();
+  const dataUri = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('FileReader failed'));
+    reader.readAsDataURL(blob);
+  });
+  dataUriCache.set(url, dataUri);
+  return dataUri;
+}
+
+function waitForPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+}
+
+function loadSvgImage(svgMarkup: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = 'sync';
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().then(() => resolve(img), () => resolve(img));
+      } else {
+        resolve(img);
+      }
+    };
+    img.onerror = () => reject(new Error('Could not rasterize animation frame'));
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+  });
+}
+
+/**
+ * Serializes the live `[data-craft-stage="true"]` composition DOM into a self-contained SVG
+ * `<foreignObject>` with inlined assets & hoisted SVG filters, then draws it cleanly onto `ctx`.
+ */
+async function renderStageToCanvas(
+  playerWrapEl: HTMLElement,
+  compW: number,
+  compH: number,
+  ctx: CanvasRenderingContext2D,
+  outW: number,
+  outH: number,
+  grainDataUri: string,
+): Promise<void> {
+  const stageEl = playerWrapEl.querySelector('[data-craft-stage="true"]') as HTMLElement | null;
+  if (!stageEl) throw new Error('Animation preview is not ready yet');
+
+  // Ensure any live <img> tags in the stage have their sources cached as data URIs
+  const liveImgs = Array.from(stageEl.querySelectorAll('img'));
+  await Promise.all(
+    liveImgs.map(async (img) => {
+      const src = img.getAttribute('src') || img.currentSrc || '';
+      if (src && !src.startsWith('data:')) {
+        try {
+          await fetchAsDataUri(src);
+        } catch {}
+      }
+    }),
+  );
+
+  const clone = stageEl.cloneNode(true) as HTMLElement;
+
+  // Strip <audio> tags (visual capture only)
+  clone.querySelectorAll('audio').forEach((node) => node.remove());
+
+  // Hoist root CraftFilters <defs> to outer SVG so url(#craft-sticker-scissor) resolves in all engines
+  let hoistedDefs = '';
+  clone.querySelectorAll('svg').forEach((svgNode) => {
+    const wAttr = svgNode.getAttribute('width');
+    const hAttr = svgNode.getAttribute('height');
+    if (wAttr === '0' && hAttr === '0') {
+      const defs = svgNode.querySelector('defs');
+      if (defs) {
+        hoistedDefs += xmlSerializer.serializeToString(defs);
+      }
+      svgNode.remove();
+    }
   });
 
-  const videoTrack = stream.getVideoTracks()[0];
-  try {
-    // Crop recording tightly to ONLY the live video player box in supported Chromium browsers
-    const winAny = window as any;
-    if (winAny.CropTarget?.fromElement && typeof (videoTrack as any)?.cropTo === 'function') {
-      const cropTarget = await winAny.CropTarget.fromElement(targetEl);
-      await (videoTrack as any).cropTo(cropTarget);
+  // Inline <img> sources
+  clone.querySelectorAll('img').forEach((img) => {
+    const src = img.getAttribute('src') || '';
+    if (src && !src.startsWith('data:')) {
+      const cached = dataUriCache.get(src);
+      if (cached) img.setAttribute('src', cached);
     }
-  } catch {
-    // Continue recording full tab if Region Capture isn't supported
+  });
+
+  // Inline SVG <image href="..."> (e.g. whaleGrain & knitGrain patterns)
+  clone.querySelectorAll('image').forEach((imgNode) => {
+    const href = imgNode.getAttribute('href') || imgNode.getAttribute('xlink:href') || '';
+    if (href && !href.startsWith('data:')) {
+      const replacement = href.includes('grain.png') ? grainDataUri : dataUriCache.get(href) || '';
+      if (replacement) {
+        imgNode.setAttribute('href', replacement);
+        imgNode.removeAttribute('xlink:href');
+      }
+    }
+  });
+
+  // Normalize root clone layout to exact composition dimensions
+  clone.style.position = 'relative';
+  clone.style.inset = 'auto';
+  clone.style.left = '0';
+  clone.style.top = '0';
+  clone.style.width = `${compW}px`;
+  clone.style.height = `${compH}px`;
+  clone.style.margin = '0';
+  clone.style.transform = 'none';
+  clone.style.overflow = 'hidden';
+
+  let serialized = xmlSerializer.serializeToString(clone);
+
+  // Swap repeated paper grain URLs with a single shared CSS variable for fast serialization
+  if (grainDataUri) {
+    serialized = serialized.replace(/url\((?:&quot;|['"])?[^)'"]*ui\/grain\.png[^)'"]*(?:&quot;|['"])?\)/g, 'var(--export-grain)');
   }
 
-  const mimeCandidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+  const styleBlock = grainDataUri
+    ? `<style xmlns="http://www.w3.org/1999/xhtml">:root, * { --export-grain: url("${grainDataUri}"); }</style>`
+    : '';
+
+  const svgMarkup =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${compW}" height="${compH}" viewBox="0 0 ${compW} ${compH}">` +
+    hoistedDefs +
+    `<foreignObject x="0" y="0" width="${compW}" height="${compH}">` +
+    `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${compW}px;height:${compH}px;position:relative;overflow:hidden;margin:0;padding:0;">` +
+    styleBlock +
+    serialized +
+    `</div>` +
+    `</foreignObject>` +
+    `</svg>`;
+
+  const frameImg = await loadSvgImage(svgMarkup);
+  ctx.clearRect(0, 0, outW, outH);
+  ctx.drawImage(frameImg, 0, 0, outW, outH);
+}
+
+/**
+ * Mixes BGM (with fades & trim), recorded voiceover, and all collected Foley SFX cues
+ * into a sample-accurate stereo AudioBuffer using OfflineAudioContext.
+ */
+async function mixAudioOffline(
+  collector: AudioExportCollector,
+  durationInFrames: number,
+  fps: number,
+  sampleRate = 48000,
+): Promise<AudioBuffer | null> {
+  const hasAny = Boolean(collector.bgm || collector.voice || collector.sfx.size > 0);
+  if (!hasAny) return null;
+
+  const OfflineCtx = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
+  if (!OfflineCtx) return null;
+
+  const durationSec = durationInFrames / fps;
+  const totalSamples = Math.max(1, Math.ceil(durationSec * sampleRate));
+  const offlineCtx: OfflineAudioContext = new OfflineCtx(2, totalSamples, sampleRate);
+
+  const uniqueUrls = new Set<string>();
+  if (collector.bgm?.url) uniqueUrls.add(collector.bgm.url);
+  if (collector.voice?.url) uniqueUrls.add(collector.voice.url);
+  for (const cue of collector.sfx.values()) {
+    uniqueUrls.add(cue.url);
+  }
+
+  const decodedBuffers = new Map<string, AudioBuffer>();
+  await Promise.all(
+    Array.from(uniqueUrls).map(async (url) => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const arr = await res.arrayBuffer();
+        const buf = await offlineCtx.decodeAudioData(arr.slice(0));
+        decodedBuffers.set(url, buf);
+      } catch {
+        // Skip unreadable audio clip without breaking export
+      }
+    }),
+  );
+
+  if (decodedBuffers.size === 0) return null;
+
+  // 1. Background music track with smooth fade-in / fade-out
+  if (collector.bgm) {
+    const buf = decodedBuffers.get(collector.bgm.url);
+    if (buf) {
+      const src = offlineCtx.createBufferSource();
+      src.buffer = buf;
+      src.loop = collector.bgm.loop;
+      const gain = offlineCtx.createGain();
+      const baseVol = Math.max(0, collector.bgm.volume);
+
+      if (collector.bgm.seamless) {
+        gain.gain.setValueAtTime(baseVol, 0);
+      } else {
+        const fadeInSec = Math.min(12 / fps, durationSec * 0.25);
+        const fadeOutSec = Math.min(18 / fps, durationSec * 0.3);
+        const fadeOutStart = Math.max(fadeInSec, durationSec - fadeOutSec);
+        gain.gain.setValueAtTime(0.0001, 0);
+        gain.gain.linearRampToValueAtTime(baseVol, fadeInSec);
+        gain.gain.setValueAtTime(baseVol, fadeOutStart);
+        gain.gain.linearRampToValueAtTime(0.0001, durationSec);
+      }
+
+      src.connect(gain);
+      gain.connect(offlineCtx.destination);
+      const offset = Math.min(Math.max(0, collector.bgm.startFromSec), Math.max(0, buf.duration - 0.05));
+      src.start(0, offset, durationSec);
+    }
+  }
+
+  // 2. Voiceover recording
+  if (collector.voice) {
+    const buf = decodedBuffers.get(collector.voice.url);
+    if (buf) {
+      const src = offlineCtx.createBufferSource();
+      src.buffer = buf;
+      const gain = offlineCtx.createGain();
+      gain.gain.setValueAtTime(collector.voice.volume, 0);
+      src.connect(gain);
+      gain.connect(offlineCtx.destination);
+      src.start(0);
+    }
+  }
+
+  // 3. Timed Foley SFX cues
+  for (const cue of collector.sfx.values()) {
+    const buf = decodedBuffers.get(cue.url);
+    if (!buf) continue;
+    const startSec = cue.startFrame / fps;
+    if (startSec >= durationSec) continue;
+    const src = offlineCtx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = cue.rate;
+    const gain = offlineCtx.createGain();
+    gain.gain.setValueAtTime(cue.volume, startSec);
+    src.connect(gain);
+    gain.connect(offlineCtx.destination);
+    const maxDur = Math.min(cue.durationInFrames / fps, durationSec - startSec);
+    src.start(startSec, 0, Math.max(0.02, maxDur));
+  }
+
+  return offlineCtx.startRendering();
+}
+
+interface SupportedVideoCodec {
+  config: VideoEncoderConfig;
+  muxerCodec: 'avc' | 'vp9';
+  width: number;
+  height: number;
+}
+
+async function pickWebCodecsVideoConfig(
+  targetW: number,
+  targetH: number,
+  fps: number,
+): Promise<SupportedVideoCodec | null> {
+  if (typeof VideoEncoder !== 'function' || typeof VideoFrame !== 'function') return null;
+
+  const resolutions: [number, number][] = [[targetW, targetH]];
+  if (Math.max(targetW, targetH) > 1280) {
+    const scale = 1280 / Math.max(targetW, targetH);
+    const fw = Math.max(2, Math.round((targetW * scale) / 2) * 2);
+    const fh = Math.max(2, Math.round((targetH * scale) / 2) * 2);
+    resolutions.push([fw, fh]);
+  }
+
+  const avcCodecs = ['avc1.640028', 'avc1.4d0028', 'avc1.420028', 'avc1.42001f'];
+  const hwModes: HardwareAcceleration[] = ['prefer-hardware', 'no-preference'];
+
+  for (const [w, h] of resolutions) {
+    const bitrate = Math.max(2_500_000, Math.min(8_000_000, Math.round(w * h * 3.8)));
+    for (const codec of avcCodecs) {
+      for (const hardwareAcceleration of hwModes) {
+        const config: VideoEncoderConfig = {
+          codec,
+          width: w,
+          height: h,
+          bitrate,
+          framerate: fps,
+          hardwareAcceleration,
+        };
+        try {
+          const check = await VideoEncoder.isConfigSupported(config);
+          if (check.supported) {
+            return {config: check.config || config, muxerCodec: 'avc', width: w, height: h};
+          }
+        } catch {}
+      }
+    }
+  }
+
+  return null;
+}
+
+interface SupportedAudioCodec {
+  config: AudioEncoderConfig;
+  muxerCodec: 'aac' | 'opus';
+}
+
+async function pickWebCodecsAudioConfig(sampleRate = 48000): Promise<SupportedAudioCodec | null> {
+  if (typeof AudioEncoder !== 'function' || typeof AudioData !== 'function') return null;
+
+  const candidates: Array<{codec: string; muxerCodec: 'aac' | 'opus'}> = [
+    {codec: 'mp4a.40.2', muxerCodec: 'aac'},
+    {codec: 'opus', muxerCodec: 'opus'},
+  ];
+
+  for (const cand of candidates) {
+    const config: AudioEncoderConfig = {
+      codec: cand.codec,
+      sampleRate,
+      numberOfChannels: 2,
+      bitrate: 128_000,
+    };
+    try {
+      const check = await AudioEncoder.isConfigSupported(config);
+      if (check.supported) {
+        return {config: check.config || config, muxerCodec: cand.muxerCodec};
+      }
+    } catch {}
+  }
+
+  return null;
+}
+
+async function encodeAudioBufferWithWebCodecs(
+  audioBuffer: AudioBuffer,
+  audioEncoder: AudioEncoder,
+  onProgress: (fraction: number) => void,
+): Promise<void> {
+  const sampleRate = audioBuffer.sampleRate;
+  const totalFrames = audioBuffer.length;
+  const ch0 = audioBuffer.getChannelData(0);
+  const ch1 = audioBuffer.numberOfChannels > 1 ? audioBuffer.getChannelData(1) : ch0;
+  const chunkSize = 4096;
+
+  for (let offset = 0; offset < totalFrames; offset += chunkSize) {
+    const count = Math.min(chunkSize, totalFrames - offset);
+    const planar = new Float32Array(count * 2);
+    planar.set(ch0.subarray(offset, offset + count), 0);
+    planar.set(ch1.subarray(offset, offset + count), count);
+
+    const audioData = new AudioData({
+      format: 'f32-planar',
+      sampleRate,
+      numberOfFrames: count,
+      numberOfChannels: 2,
+      timestamp: Math.round((offset / sampleRate) * 1_000_000),
+      data: planar,
+    });
+
+    while (audioEncoder.encodeQueueSize > 16) {
+      await new Promise((r) => window.setTimeout(r, 10));
+    }
+    audioEncoder.encode(audioData);
+    audioData.close();
+    onProgress(Math.min(1, (offset + count) / totalFrames));
+  }
+}
+
+/**
+ * Tier 1: Pure-JS looping GIF export (works on every browser & mobile device).
+ */
+async function exportGifInBrowser(
+  opts: ClientExportOptions,
+  grainDataUri: string,
+): Promise<{blobUrl: string; filenameExt: 'gif'}> {
+  const fps = opts.fps ?? 30;
+  const step = Math.max(1, opts.stopMotionStep ?? 3);
+  const outW = Math.max(2, Math.round((opts.compositionWidth * 0.4) / 2) * 2);
+  const outH = Math.max(2, Math.round((opts.compositionHeight * 0.4) / 2) * 2);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d', {willReadFrequently: true})!;
+
+  const gif = GIFEncoder();
+  const totalSteps = Math.ceil(opts.durationInFrames / step);
+
+  for (let idx = 0; idx < totalSteps; idx++) {
+    const f = idx * step;
+    const spanFrames = Math.min(step, opts.durationInFrames - f);
+    const delayMs = Math.max(20, Math.round((spanFrames / fps) * 1000));
+
+    opts.playerRef.seekTo(f);
+    await waitForPaint();
+    await renderStageToCanvas(
+      opts.playerWrapEl,
+      opts.compositionWidth,
+      opts.compositionHeight,
+      ctx,
+      outW,
+      outH,
+      grainDataUri,
+    );
+
+    const {data} = ctx.getImageData(0, 0, outW, outH);
+    const palette = quantize(data, 256);
+    const index = applyPalette(data, palette);
+    gif.writeFrame(index, outW, outH, {palette, delay: delayMs, repeat: 0});
+
+    opts.onProgress(Math.min(98, Math.round(((idx + 1) / totalSteps) * 96)));
+  }
+
+  gif.finish();
+  opts.onProgress(100);
+  const bytes = gif.bytes();
+  const safeCopy = new Uint8Array(bytes.byteLength);
+  safeCopy.set(bytes);
+  const blob = new Blob([safeCopy], {type: 'image/gif'});
+  return {blobUrl: URL.createObjectURL(blob), filenameExt: 'gif'};
+}
+
+/**
+ * Tier 2: Offline WebCodecs H.264 MP4 + AAC/Opus audio export via mp4-muxer.
+ * Faster than real-time, zero dropped frames, works on Chrome, Edge, Safari 16.4+, iOS & Android.
+ */
+async function exportMp4WithWebCodecs(
+  opts: ClientExportOptions,
+  grainDataUri: string,
+  collector: AudioExportCollector,
+): Promise<{blobUrl: string; filenameExt: 'mp4'} | null> {
+  const fps = opts.fps ?? 30;
+  const step = Math.max(1, opts.stopMotionStep ?? 3);
+  const scale = opts.quality === 'full' ? 1 : 2 / 3;
+  const targetW = Math.max(2, Math.round((opts.compositionWidth * scale) / 2) * 2);
+  const targetH = Math.max(2, Math.round((opts.compositionHeight * scale) / 2) * 2);
+
+  const videoSupport = await pickWebCodecsVideoConfig(targetW, targetH, fps);
+  if (!videoSupport) return null;
+
+  const sampleRate = 48000;
+  const audioSupport = opts.hasAudioExpected ? await pickWebCodecsAudioConfig(sampleRate) : null;
+  // If audio is expected but browser lacks WebCodecs AudioEncoder (e.g. missing AAC/Opus encoder),
+  // let Tier 3 MediaRecorder handle muxing so audio is never silently dropped.
+  if (opts.hasAudioExpected && !audioSupport) return null;
+
+  const outW = videoSupport.width;
+  const outH = videoSupport.height;
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d')!;
+
+  const target = new ArrayBufferTarget();
+  const muxer = new Muxer({
+    target,
+    video: {
+      codec: videoSupport.muxerCodec,
+      width: outW,
+      height: outH,
+      frameRate: fps,
+    },
+    audio: audioSupport
+      ? {
+          codec: audioSupport.muxerCodec,
+          numberOfChannels: 2,
+          sampleRate,
+        }
+      : undefined,
+    fastStart: 'in-memory',
+  });
+
+  let encoderError: Error | null = null;
+  const videoEncoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: (err) => {
+      encoderError = err instanceof Error ? err : new Error(String(err));
+    },
+  });
+  videoEncoder.configure(videoSupport.config);
+
+  const audioEncoder = audioSupport
+    ? new AudioEncoder({
+        output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+        error: (err) => {
+          encoderError = err instanceof Error ? err : new Error(String(err));
+        },
+      })
+    : null;
+  if (audioEncoder && audioSupport) {
+    audioEncoder.configure(audioSupport.config);
+  }
+
+  try {
+    const totalSteps = Math.ceil(opts.durationInFrames / step);
+    const frameDurUs = Math.round(1_000_000 / fps);
+
+    for (let idx = 0; idx < totalSteps; idx++) {
+      if (encoderError) throw encoderError;
+      const startF = idx * step;
+      collector.currentGlobalFrame = startF;
+      opts.playerRef.seekTo(startF);
+      await waitForPaint();
+      await renderStageToCanvas(
+        opts.playerWrapEl,
+        opts.compositionWidth,
+        opts.compositionHeight,
+        ctx,
+        outW,
+        outH,
+        grainDataUri,
+      );
+
+      const repeatCount = Math.min(step, opts.durationInFrames - startF);
+      for (let k = 0; k < repeatCount; k++) {
+        if (encoderError) throw encoderError;
+        const frameIndex = startF + k;
+        const vf = new VideoFrame(canvas, {
+          timestamp: Math.round((frameIndex / fps) * 1_000_000),
+          duration: frameDurUs,
+        });
+        while (videoEncoder.encodeQueueSize > 8) {
+          await new Promise((r) => window.setTimeout(r, 12));
+        }
+        videoEncoder.encode(vf, {keyFrame: frameIndex % fps === 0});
+        vf.close();
+      }
+
+      const visualCeiling = audioEncoder ? 80 : 94;
+      opts.onProgress(Math.min(visualCeiling, Math.round(((idx + 1) / totalSteps) * visualCeiling)));
+    }
+
+    if (audioEncoder) {
+      opts.onProgress(82);
+      const mixed = await mixAudioOffline(collector, opts.durationInFrames, fps, sampleRate);
+      if (mixed) {
+        await encodeAudioBufferWithWebCodecs(mixed, audioEncoder, (frac) => {
+          opts.onProgress(Math.min(95, 82 + Math.round(frac * 13)));
+        });
+      } else {
+        // Feed brief silence matching duration so declared MP4 audio track stays valid
+        const silentLen = Math.max(1024, Math.ceil((opts.durationInFrames / fps) * sampleRate));
+        const OfflineCtx = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
+        if (OfflineCtx) {
+          const silentBuf = new OfflineCtx(2, silentLen, sampleRate).createBuffer(2, silentLen, sampleRate);
+          await encodeAudioBufferWithWebCodecs(silentBuf, audioEncoder, (frac) => {
+            opts.onProgress(Math.min(95, 82 + Math.round(frac * 13)));
+          });
+        }
+      }
+      await audioEncoder.flush();
+    }
+
+    await videoEncoder.flush();
+    if (encoderError) throw encoderError;
+
+    muxer.finalize();
+    opts.onProgress(100);
+    const blob = new Blob([target.buffer], {type: 'video/mp4'});
+    return {blobUrl: URL.createObjectURL(blob), filenameExt: 'mp4'};
+  } finally {
+    try {
+      if (videoEncoder.state !== 'closed') videoEncoder.close();
+    } catch {}
+    try {
+      if (audioEncoder && audioEncoder.state !== 'closed') audioEncoder.close();
+    } catch {}
+  }
+}
+
+/**
+ * Tier 3: Universal Canvas CaptureStream + WebAudio + MediaRecorder fallback
+ * (for browsers where WebCodecs H.264/AAC encoding is unavailable, e.g. Linux Chromium or older Firefox/Safari).
+ * Still requires ZERO screen sharing permissions!
+ */
+async function exportVideoWithCanvasRecorder(
+  opts: ClientExportOptions,
+  grainDataUri: string,
+  collector: AudioExportCollector,
+): Promise<{blobUrl: string; filenameExt: 'mp4' | 'webm'}> {
+  if (typeof MediaRecorder !== 'function' || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
+    throw new Error('This browser does not support video export. Try switching to GIF export or updating your browser.');
+  }
+
+  const fps = opts.fps ?? 30;
+  const step = Math.max(1, opts.stopMotionStep ?? 3);
+  const scale = opts.quality === 'full' ? 2 / 3 : 0.55;
+  const outW = Math.max(2, Math.round((opts.compositionWidth * scale) / 2) * 2);
+  const outH = Math.max(2, Math.round((opts.compositionHeight * scale) / 2) * 2);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d')!;
+
+  // Step A: Pre-render all unique stop-motion frames as compact offscreen frames so playback never stutters
+  const totalSteps = Math.ceil(opts.durationInFrames / step);
+  const capturedFrames: HTMLCanvasElement[] = [];
+
+  for (let idx = 0; idx < totalSteps; idx++) {
+    const startF = idx * step;
+    collector.currentGlobalFrame = startF;
+    opts.playerRef.seekTo(startF);
+    await waitForPaint();
+    await renderStageToCanvas(
+      opts.playerWrapEl,
+      opts.compositionWidth,
+      opts.compositionHeight,
+      ctx,
+      outW,
+      outH,
+      grainDataUri,
+    );
+    const snap = document.createElement('canvas');
+    snap.width = outW;
+    snap.height = outH;
+    snap.getContext('2d')!.drawImage(canvas, 0, 0);
+    capturedFrames.push(snap);
+    opts.onProgress(Math.min(55, Math.round(((idx + 1) / totalSteps) * 55)));
+  }
+
+  // Step B: Mix synced audio offline
+  const mixedAudio = opts.hasAudioExpected ? await mixAudioOffline(collector, opts.durationInFrames, fps, 48000) : null;
+  opts.onProgress(60);
+
+  // Step C: Stream pre-rendered frames + mixed audio into MediaRecorder
+  const canvasStream = canvas.captureStream(fps);
+  const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()];
+
+  let liveAudioCtx: AudioContext | null = null;
+  let audioSource: AudioBufferSourceNode | null = null;
+  if (mixedAudio) {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        liveAudioCtx = new AudioCtx({sampleRate: mixedAudio.sampleRate});
+        if (liveAudioCtx.state === 'suspended') {
+          await liveAudioCtx.resume().catch(() => {});
+        }
+        const dest = liveAudioCtx.createMediaStreamDestination();
+        audioSource = liveAudioCtx.createBufferSource();
+        audioSource.buffer = mixedAudio;
+        audioSource.connect(dest);
+        tracks.push(...dest.stream.getAudioTracks());
+      }
+    } catch {
+      liveAudioCtx = null;
+      audioSource = null;
+    }
+  }
+
+  const combinedStream = new MediaStream(tracks);
+  const mimeCandidates = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1,mp4a.40.2',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm',
+  ];
   const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
-  const recorder = new MediaRecorder(stream, mimeType ? {mimeType, videoBitsPerSecond: 6_000_000} : undefined);
+  const recorder = new MediaRecorder(
+    combinedStream,
+    mimeType ? {mimeType, videoBitsPerSecond: 5_000_000} : {videoBitsPerSecond: 5_000_000},
+  );
   const chunks: BlobPart[] = [];
   recorder.ondataavailable = (ev) => {
     if (ev.data.size > 0) chunks.push(ev.data);
   };
 
+  const durationMs = (opts.durationInFrames / fps) * 1000;
+
   return new Promise((resolve, reject) => {
-    const startTs = performance.now();
-    const tick = window.setInterval(() => {
-      const pct = Math.min(99, Math.round(((performance.now() - startTs) / durationMs) * 100));
-      onProgress(pct);
-    }, 150);
+    let rafId = 0;
+    let stopped = false;
 
     const cleanup = () => {
-      window.clearInterval(tick);
-      stream.getTracks().forEach((t) => t.stop());
+      stopped = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      try {
+        audioSource?.stop();
+      } catch {}
+      try {
+        liveAudioCtx?.close();
+      } catch {}
+      combinedStream.getTracks().forEach((t) => t.stop());
     };
 
     recorder.onerror = () => {
       cleanup();
-      reject(new Error('Recording interrupted'));
+      reject(new Error('Video recording interrupted'));
     };
 
     recorder.onstop = () => {
       cleanup();
-      onProgress(100);
-      const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
-      const blob = new Blob(chunks, {type: mimeType || 'video/webm'});
+      opts.onProgress(100);
+      const ext: 'mp4' | 'webm' = mimeType.includes('mp4') ? 'mp4' : 'webm';
+      const blob = new Blob(chunks, {type: mimeType || (ext === 'mp4' ? 'video/mp4' : 'video/webm')});
       resolve({blobUrl: URL.createObjectURL(blob), filenameExt: ext});
     };
 
-    onStartPlayback();
-    recorder.start(250);
+    // Draw first frame before starting recorder so frame 0 is never black
+    if (capturedFrames[0]) ctx.drawImage(capturedFrames[0], 0, 0);
 
-    window.setTimeout(() => {
-      if (recorder.state !== 'inactive') recorder.stop();
-    }, durationMs + 250);
+    recorder.start(250);
+    const startTs = performance.now();
+    try {
+      audioSource?.start(0);
+    } catch {}
+
+    let lastStepDrawn = 0;
+    const pump = () => {
+      if (stopped) return;
+      const elapsed = performance.now() - startTs;
+      const curFrame = Math.floor((elapsed / 1000) * fps);
+      const stepIdx = Math.min(capturedFrames.length - 1, Math.max(0, Math.floor(curFrame / step)));
+      if (stepIdx !== lastStepDrawn && capturedFrames[stepIdx]) {
+        ctx.drawImage(capturedFrames[stepIdx], 0, 0);
+        lastStepDrawn = stepIdx;
+      }
+      opts.onProgress(Math.min(98, 60 + Math.round((elapsed / durationMs) * 38)));
+
+      if (elapsed >= durationMs + 120) {
+        if (recorder.state !== 'inactive') recorder.stop();
+        return;
+      }
+      rafId = requestAnimationFrame(pump);
+    };
+    rafId = requestAnimationFrame(pump);
   });
+}
+
+/**
+ * Exports the active Remotion Player template directly in the user's browser
+ * as MP4 (WebCodecs / MediaRecorder), WebM fallback, or looping GIF — on both desktop & mobile.
+ */
+export async function exportPlayerInBrowser(
+  opts: ClientExportOptions,
+): Promise<{blobUrl: string; filenameExt: 'mp4' | 'webm' | 'gif'}> {
+  const wasPlaying = opts.playerRef.isPlaying();
+  const wasMuted = opts.playerRef.isMuted();
+
+  // Pause & mute live preview while stepping through frames
+  opts.playerRef.pause();
+  opts.playerRef.mute();
+
+  const collector: AudioExportCollector = {
+    currentGlobalFrame: 0,
+    sfx: new Map(),
+    bgm: null,
+    voice: null,
+  };
+  setAudioExportCollector(collector);
+
+  try {
+    opts.onProgress(2);
+    let grainDataUri = '';
+    try {
+      grainDataUri = await fetchAsDataUri(assetUrl('ui/grain.png'));
+    } catch {}
+
+    if (opts.outputType === 'gif') {
+      return await exportGifInBrowser(opts, grainDataUri);
+    }
+
+    // Try fast offline WebCodecs MP4 first
+    try {
+      const mp4Result = await exportMp4WithWebCodecs(opts, grainDataUri, collector);
+      if (mp4Result) return mp4Result;
+    } catch {
+      // Fall through to universal MediaRecorder fallback if WebCodecs fails at runtime
+    }
+
+    // Reset audio collector for clean capture if WebCodecs threw partway
+    collector.sfx.clear();
+    collector.bgm = null;
+    collector.voice = null;
+
+    return await exportVideoWithCanvasRecorder(opts, grainDataUri, collector);
+  } finally {
+    setAudioExportCollector(null);
+    if (!wasMuted) opts.playerRef.unmute();
+    opts.playerRef.seekTo(0);
+    if (wasPlaying) opts.playerRef.play();
+  }
 }

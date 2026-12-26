@@ -10,7 +10,7 @@ import {
   type VideoFormat,
 } from '../context';
 import {assetUrl} from './assetUrl';
-import {checkHasLocalServer, cutoutInBrowser, recordPlayerInBrowser} from './clientStudio';
+import {checkHasLocalServer, cutoutInBrowser, exportPlayerInBrowser} from './clientStudio';
 import {
   CheckStarburst,
   MicPaperIcon,
@@ -53,8 +53,8 @@ const formatTime = (sec: number) => {
 };
 
 export const App: React.FC = () => {
-  // ---- Local Server vs Static GitHub Pages Mode ----
-  const [hasLocalServer, setHasLocalServer] = useState<boolean>(true);
+  // ---- Local Server vs Static Deployment Mode ----
+  const [hasLocalServer, setHasLocalServer] = useState<boolean>(false);
   useEffect(() => {
     checkHasLocalServer().then(setHasLocalServer);
   }, []);
@@ -427,26 +427,40 @@ export const App: React.FC = () => {
   const handleRenderAndDownload = async () => {
     if (renderStatus === 'preparing' || renderStatus === 'rendering') return;
     playUiSfx('paper_click');
+    if (downloadUrl && downloadUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(downloadUrl);
+    }
     setRenderStatus('preparing');
     setRenderProgress(0);
     setDownloadUrl(null);
     setRenderError(null);
 
     try {
-      // Static GitHub Pages Mode: record live cropped player + synced audio directly in browser!
+      // Static Mode (Vercel / GitHub Pages): render MP4/WebM or looping GIF directly in-browser on any device!
       if (!hasLocalServer) {
-        if (!playerWrapRef.current) throw new Error('Preview not ready');
+        if (!playerWrapRef.current || !playerRef.current) throw new Error('Preview not ready');
         setRenderStatus('rendering');
-        const {blobUrl, filenameExt} = await recordPlayerInBrowser(
-          playerWrapRef.current,
-          template.durationSec * 1000,
-          setRenderProgress,
-          () => {
-            playerRef.current?.seekTo(0);
-            playerRef.current?.play();
-          },
-        );
-        const fname = `paper-cut-${template.id.toLowerCase()}.${filenameExt}`;
+        const hasAudioExpected =
+          exportTarget !== 'gif' &&
+          (Boolean(customAudioUrl) ||
+            Boolean(voiceUrl) ||
+            (bgmTrack !== 'none' && bgmVolume > 0.001) ||
+            (sfxMode !== 'off' && sfxVolume > 0.001));
+        const {blobUrl, filenameExt} = await exportPlayerInBrowser({
+          playerWrapEl: playerWrapRef.current,
+          playerRef: playerRef.current,
+          compositionWidth: dims.width,
+          compositionHeight: dims.height,
+          durationInFrames: template.durationInFrames,
+          fps: 30,
+          stopMotionStep: Number((playerProps as Record<string, unknown>).stopMotionStep) || 3,
+          outputType: exportTarget === 'gif' ? 'gif' : 'mp4',
+          quality,
+          hasAudioExpected,
+          onProgress: setRenderProgress,
+        });
+        const fmtTag = exportTarget !== 'gif' && videoFormat !== 'portrait' ? `-${videoFormat}` : '';
+        const fname = `paper-cut-${template.id.toLowerCase()}${fmtTag}.${filenameExt}`;
         setRenderStatus('done');
         setRenderProgress(100);
         setDownloadUrl(blobUrl);
