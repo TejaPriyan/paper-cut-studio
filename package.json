@@ -3,6 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "scripts": {
+    "build": "vite build",
     "web": "node server/index.mjs",
     "web:build": "vite build",
     "web:dev": "vite",
