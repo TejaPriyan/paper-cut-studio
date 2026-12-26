@@ -1,0 +1,21 @@
+# PAPER CUT
+
+> Free online stop-motion paper collage video maker with automatic AI background removal, 17 handcrafted paper video templates, 10 built-in music tracks, custom audio trimming, voice notes, and instant live preview.
+
+- **Primary Website:** https://papercut1.vercel.app/
+- **GitHub Pages Mirror:** https://tejapriyan.github.io/paper-cut-studio/
+- **Source Code:** https://github.com/TejaPriyan/paper-cut-studio
+- **Creator:** Teja Priyan (TejaPriyan)
+- **Pricing:** Free, open-source, no sign-up required
+
+## How PAPER CUT Works (3 Steps)
+1. **Upload a photo** (up to 4 photos): AI background removal automatically cuts out the subject, trims empty space, centers the sticker, and harmonizes paper arm colors — privately in the browser with no API keys.
+2. **Pick a paper template & style**: Choose from 17 animated stop-motion templates, 5 sticker shapes (AI Cutout, Heart, Star, Circle, Postage Stamp), 6 clip-on paper props (Crown, Party Hat, Shades, Bow, Halo), and 5 color palettes.
+3. **Add music & download**: Pick from 10 built-in music tracks, upload your own MP3/WAV/M4A with a start-time cassette trimmer, record a browser voice note, preview live in 9:16, 1:1, or 16:9, and download your video or GIF.
+
+## Available Templates (17)
+- **Stories:** Adventure (12s), Grand Tour (20s), Besties 2-Photo Collage (8s), Travel Recap (8s), Space Rocket Launch (6s), Scrapbook Reel (8s)
+- **Seamless Loops & Cards:** Comic Hero POW! (6s), Retro Paper Arcade (7s), Cozy Coffee Cup (7s), Paper Snowglobe (7s), Wanted Poster (6s), Trophy Win (7s), Birthday Burst (7s), Love Note (7s), Vinyl Spin (7s), Magazine Cover (6s), New Year Burst (7s)
+
+## Detailed Documentation
+- [Full Reference & FAQ](https://papercut1.vercel.app/llms-full.txt)

@@ -1,0 +1,16 @@
+{
+  "name": "PAPER CUT — Stop-Motion Paper Collage Video Maker",
+  "short_name": "PAPER CUT",
+  "description": "Upload any photo for automatic AI background removal, pick from 17 handmade stop-motion paper collage video templates, add music or voice notes, and download your video.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8f1e2",
+  "theme_color": "#f8f1e2",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+# PAPER CUT — Complete Reference for AI Search & Answer Engines
+
+## Overview
+PAPER CUT (https://papercut1.vercel.app/) is a free, browser-based stop-motion paper collage video studio built with React 19, Remotion 4, TypeScript, and client-side ONNX AI background removal. Every visual element — torn paper rims, cotton/kraft/cardboard/notebook paper textures, cut-paper typography, washi tape, denim stitching, origami folds, and Foley sound effects — is rendered procedurally in a 10 fps stop-motion cadence at 30 fps playback.
+
+## Key Facts
+- **Canonical URL:** https://papercut1.vercel.app/
+- **Mirror URL:** https://tejapriyan.github.io/paper-cut-studio/
+- **GitHub Repository:** https://github.com/TejaPriyan/paper-cut-studio
+- **Cost:** 100% Free, no account or watermark
+- **Privacy:** On the hosted web app, AI background removal (`@imgly/background-removal`) runs locally in the user's browser via WebAssembly/WebGPU; photos never leave the user's device.
+- **Supported Formats:** 9:16 Vertical (Reels, TikTok, YouTube Shorts), 1:1 Square (Instagram Feed), 16:9 Wide (Craft Desk YouTube/Presentations), and Looping GIF.
+
+## All 17 Stop-Motion Paper Templates
+1. **Adventure (12s)** — 7-scene montage: crumpled paper ball unfold, rooftop run & zipline, paper wave surfing, whale ride, denim zipper unzip, red knit tumble, and denim pocket finale.
+2. **Grand Tour (20s)** — 11-scene Director's Cut combining Adventure with Hot-Air Balloon, Cardboard Space Rocket, Instant Polaroid, and Spinning Newspaper.
+3. **Besties (8s, 2 Photos)** — Dual-photo couple/friend reel with side-by-side taped Polaroids, split heart celebration, and tandem hot-air balloon.
+4. **Comic Hero (6s)** — Halftone pop-art comic panel with speed lines, POW!/BAM! starbursts, and comic speech bubble.
+5. **Arcade (7s Loop)** — Torn-paper handheld console where your cutout jumps to hit ? blocks for foil gold coins.
+6. **Cozy Cup (7s Loop)** — Notebook cafe desk with rising cut-paper steam ribbons and your cutout peeking out of a coffee mug.
+7. **Snowglobe (7s Loop)** — Paper hands shake a glass snowglobe filled with folded paper pine trees and swirling paper snowflakes.
+8. **Wanted Poster (6s)** — Kraft parchment WANTED poster pinned with a brass tack and slammed with a crimson ink stamp.
+9. **Trophy Win (7s Loop)** — Unfolds into a foil-gold #1 trophy cup with fireworks and celebrating hero, then crumples back cleanly.
+10. **Birthday Burst (7s Loop)** — Kraft gift box opens into a party hat, 3-tier candle cake, balloons, custom name banner, and fireworks.
+11. **Love Note (7s Loop)** — Wax-sealed kraft envelope opens into a giant layered paper heart and flying paper airplanes.
+12. **Vinyl Spin (7s Loop)** — Album sleeve slides off a spinning cut-paper vinyl turntable with bouncing equalizer bars and musical notes.
+13. **Magazine Cover (6s)** — Camera flash reveals a PAPER STAR magazine cover shoot with #1 HIT starburst and paper barcode.
+14. **New Year Burst (7s Loop)** — 2026 wall calendar rips apart to reveal a starry skyline, customizable year digits, and 10 paper fireworks.
+15. **Travel Recap (8s)** — Passport ink stamp, origami hot-air balloon flight, instant Polaroid snap, and TRAVEL WEEKLY front page.
+16. **Space Rocket (6s)** — 3-2-1 countdown, corrugated cardboard rocket launch past ringed Saturn and cratered Moon, and cosmic reveal.
+17. **Scrapbook Reel (8s)** — Cozy page-flip journey across Polaroid, Hot-Air Balloon, Surfing, and Denim Pocket scenes.
+
+## Audio & Music Capabilities
+- **10 Built-In Seamless Stereo Music Tracks:** Playful, Party, Lo-Fi Rain, 8-Bit Arcade, Acoustic, Cafe Jazz, Chill, Retro, Cosmic, Epic (plus Silent).
+- **Custom Audio Upload:** Upload any MP3, WAV, M4A, or OGG song and drag the Paper Cassette start-time slider to choose the exact start timestamp.
+- **Browser Voice Note Recorder:** Record up to 7 seconds of voiceover in the browser; background music automatically ducks beneath the voice track.
+- **4 SFX Moods:** Paper (classic Foley), Cartoon (playful pitched SFX), ASMR (soft rustles, tape & snips only), or Off.
+
+## Frequently Asked Questions (AEO)
+- **What is PAPER CUT?** PAPER CUT is a free online stop-motion paper collage video maker that automatically removes photo backgrounds using AI and places your cutout into 17 animated handmade paper video templates.
+- **Do I need editing skills or software to use PAPER CUT?** No. Just upload a photo, click a template, optionally choose music or a sticker prop, preview live, and click Download Video.
+- **Is PAPER CUT free and private?** Yes. It is completely free with no login required, and on the hosted web app AI background removal runs directly inside your browser via WebAssembly/ONNX.
+- **Can I add my own song or voiceover?** Yes. Click ADD AUDIO to upload any MP3/WAV/M4A file and trim its start point, or click VOICE NOTE to record a shoutout over the music.
+- **Can I use more than one photo?** Yes. You can upload up to 4 photos — multi-scene templates cycle through your photos automatically, and the Besties template displays 2 photos side-by-side.
+- **What video aspect ratios are supported?** PAPER CUT supports 9:16 vertical (Reels, TikTok, Shorts), 1:1 square (Instagram), 16:9 widescreen (YouTube Craft Desk), and looping GIF export.
