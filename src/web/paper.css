@@ -1,0 +1,1011 @@
+/* =========================================================================
+   100% HANDCRAFTED PAPER-COLLAGE WEBSITE THEME (V2 STUDIO-FREE EDITION)
+   ========================================================================= */
+
+:root {
+  --cream: #fffdf7;
+  --paper: #f8f1e2;
+  --kraft: #d6b892;
+  --ink: #2b2434;
+  --ink-soft: #5c5166;
+  --coral: #ec7058;
+  --gold: #f7bd47;
+  --sage: #62b485;
+  --sky: #56b4d3;
+  --plum: #a293cc;
+  --shadow-sm: 2px 4px 0 rgba(43, 36, 52, 0.14), 3px 8px 14px rgba(43, 36, 52, 0.12);
+  --shadow-md: 4px 7px 0 rgba(43, 36, 52, 0.15), 8px 16px 26px rgba(43, 36, 52, 0.16);
+  --shadow-lg: 6px 10px 0 rgba(25, 20, 35, 0.2), 12px 24px 36px rgba(25, 20, 35, 0.24);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: 'Patrick Hand', 'Fredoka', system-ui, sans-serif;
+  background-color: var(--paper);
+  background-image: var(--tex-cream);
+  background-repeat: repeat;
+  background-size: 420px 420px;
+  overflow-x: hidden;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+.paper-desk {
+  position: relative;
+  min-height: 100vh;
+  padding: 18px 22px 48px;
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.desk-scraps {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+}
+
+/* ---- Cut-Paper Header Logo ---- */
+.paper-header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.ui-sound-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%) rotate(3deg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 3.5px solid #dfd3bc;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.ui-sound-toggle:hover {
+  transform: translateY(-52%) rotate(0deg) scale(1.06);
+}
+
+.logo-ribbon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 26px;
+  background-image: var(--tex-kraft);
+  background-size: 320px 320px;
+  border: 4px solid var(--cream);
+  box-shadow: var(--shadow-md);
+  transform: rotate(-1.1deg);
+  clip-path: polygon(
+    1% 5%, 14% 0%, 29% 4%, 47% 1%, 65% 4%, 83% 0%, 99% 4%,
+    100% 35%, 98% 68%, 100% 96%,
+    84% 100%, 66% 96%, 48% 100%, 30% 96%, 12% 100%, 0% 95%,
+    2% 62%, 0% 30%
+  );
+}
+
+.cut-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+  padding: 6px 9px;
+  color: var(--cream);
+  border: 3.5px solid var(--cream);
+  box-shadow: 2px 4px 0 rgba(35, 25, 45, 0.22);
+  user-select: none;
+}
+
+.cut-space {
+  width: 10px;
+}
+
+/* ---- Washi Tape Strips ---- */
+.tape-strip {
+  position: absolute;
+  display: block;
+  width: 96px;
+  height: 26px;
+  opacity: 0.88;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: 1px 2px 4px rgba(30, 22, 40, 0.16);
+  clip-path: polygon(4% 0%, 96% 0%, 100% 28%, 95% 55%, 100% 82%, 96% 100%, 4% 100%, 0% 74%, 5% 48%, 0% 20%);
+}
+.tape-tl { top: -13px; left: 18px; }
+.tape-tr { top: -13px; right: 22px; }
+.tape-top-l { top: -12px; left: -18px; width: 84px; height: 24px; }
+.tape-top-r { top: -12px; right: -18px; width: 84px; height: 24px; }
+.logo-ribbon .tape-tl { top: -11px; left: -26px; width: 82px; height: 24px; }
+.logo-ribbon .tape-tr { top: -11px; right: -26px; width: 82px; height: 24px; }
+
+/* ---- Main 2-Column Craft Desk Grid ---- */
+.desk-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(330px, 420px);
+  gap: 26px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .desk-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.craft-column {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* ---- Torn Paper Section Sheets ---- */
+.paper-sheet {
+  position: relative;
+  padding: 20px 20px 18px;
+  border: 5px solid var(--cream);
+  box-shadow: var(--shadow-md);
+  background-size: 380px 380px;
+  background-repeat: repeat;
+}
+
+.sheet-kraft {
+  background-color: #d6b892;
+  background-image: var(--tex-kraft);
+  transform: rotate(-0.35deg);
+}
+
+.sheet-notebook {
+  background-color: #fcf7ea;
+  background-image: var(--tex-notebook);
+  transform: rotate(0.3deg);
+}
+
+.sheet-cardboard {
+  background-color: #c9a276;
+  background-image: var(--tex-cardboard);
+  transform: rotate(-0.25deg);
+}
+
+.step-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.step-title-group {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 21px;
+  color: var(--cream);
+  border: 3.5px solid var(--cream);
+  box-shadow: 2px 4px 0 rgba(43, 36, 52, 0.2);
+  transform: rotate(-6deg);
+  flex-shrink: 0;
+}
+
+.step-title {
+  margin: 0;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.4px;
+  color: var(--ink);
+  text-shadow: 2px 2px 0 rgba(255, 253, 247, 0.85);
+}
+
+/* ---- Step 1: Polaroid Upload + Multi-Photo Tray + Shapes & Props ---- */
+.photo-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.polaroid-drop {
+  position: relative;
+  width: 172px;
+  padding: 9px 9px 28px;
+  background: var(--cream);
+  border: 2px solid #e6dcc8;
+  box-shadow: var(--shadow-md);
+  transform: rotate(-2.2deg);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  flex-shrink: 0;
+}
+
+.polaroid-drop:hover,
+.polaroid-drop.dragging {
+  transform: rotate(0deg) scale(1.03);
+  box-shadow: var(--shadow-lg);
+}
+
+.polaroid-window {
+  position: relative;
+  width: 150px;
+  height: 148px;
+  background-color: #8fd3e0;
+  background-image: var(--tex-mat);
+  background-size: 220px 220px;
+  border: 2px solid #d5cab5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.polaroid-preview-img {
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+  filter: drop-shadow(3px 0 0 #fffdf7) drop-shadow(-3px 0 0 #fffdf7) drop-shadow(0 3px 0 #fffdf7)
+    drop-shadow(0 -3px 0 #fffdf7) drop-shadow(3px 6px 5px rgba(20, 16, 35, 0.35));
+}
+
+.polaroid-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.4px;
+}
+
+.photo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 240px;
+}
+
+.photo-top-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Multi-photo mini strip (up to 4 photos) */
+.multi-photo-tray {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mini-photo-tile {
+  position: relative;
+  width: 52px;
+  height: 56px;
+  padding: 4px 4px 10px;
+  background: var(--cream);
+  border: 2px solid #dfd3bc;
+  box-shadow: 2px 3px 0 rgba(43, 36, 52, 0.16);
+  transform: rotate(-2deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-photo-tile:nth-child(even) {
+  transform: rotate(2deg);
+}
+
+.mini-photo-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #8fd3e0;
+}
+
+.mini-photo-del {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--cream);
+  background: var(--coral);
+  color: var(--cream);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-photo-add {
+  width: 52px;
+  height: 56px;
+  background: rgba(255, 253, 247, 0.72);
+  border: 2.5px dashed #7a5c43;
+  color: var(--ink);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease;
+}
+
+.mini-photo-add:hover {
+  transform: scale(1.06);
+  background: var(--cream);
+}
+
+/* Compact labeled row for Shapes & Props */
+.craft-mini-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-row-label {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink);
+  background: rgba(255, 253, 247, 0.7);
+  padding: 3px 8px;
+  margin-right: 2px;
+}
+
+.mini-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--cream);
+  border: 2.5px solid #e2d6be;
+  box-shadow: 1.5px 3px 0 rgba(43, 36, 52, 0.14);
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.1s ease;
+}
+
+.mini-chip:hover {
+  transform: translateY(-2px);
+}
+
+.mini-chip.active {
+  background: var(--gold);
+  border-color: var(--cream);
+  box-shadow: 2px 4px 0 rgba(43, 36, 52, 0.22);
+}
+
+.paper-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 18px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.4px;
+  color: var(--cream);
+  border: 4px solid var(--cream);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  user-select: none;
+}
+
+.paper-btn:hover:not(:disabled) {
+  transform: translate(-1px, -2px) rotate(-0.8deg);
+  box-shadow: var(--shadow-md);
+}
+
+.paper-btn:active:not(:disabled) {
+  transform: translate(2px, 3px);
+  box-shadow: 1px 2px 0 rgba(43, 36, 52, 0.2);
+}
+
+.paper-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn-coral { background-color: var(--coral); }
+.btn-gold { background-color: var(--gold); color: var(--ink); }
+.btn-sage { background-color: var(--sage); }
+.btn-sky { background-color: var(--sky); }
+.btn-plum { background-color: var(--plum); }
+.btn-cream { background-color: var(--cream); color: var(--ink); border-color: #dfd3bc; }
+
+.paper-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--cream);
+  border: 3px solid #e2d6be;
+  box-shadow: 2px 3px 0 rgba(43, 36, 52, 0.14);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.paper-pill:hover { transform: translateY(-2px); }
+.paper-pill.active { background: var(--sage); color: var(--cream); border-color: var(--cream); }
+
+.cutting-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(251, 245, 232, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--coral);
+}
+
+@keyframes snip {
+  0%, 100% { transform: rotate(-16deg) scale(1); }
+  50% { transform: rotate(14deg) scale(1.1); }
+}
+.snip-anim { animation: snip 0.45s steps(2, end) infinite; }
+
+@keyframes pulseRec {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.rec-pulse { animation: pulseRec 0.6s ease infinite; background-color: #d93636 !important; }
+
+/* ---- Step 2: 17 Visual Template Paper Cards ---- */
+.cat-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.templates-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 13px;
+  max-height: 415px;
+  overflow-y: auto;
+  padding: 12px 6px 8px;
+}
+
+.templates-grid::-webkit-scrollbar { width: 8px; }
+.templates-grid::-webkit-scrollbar-thumb {
+  background: #d2c2a3;
+  border-radius: 4px;
+}
+
+@media (max-width: 1180px) {
+  .templates-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .templates-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.template-card {
+  position: relative;
+  padding: 5px 5px 8px;
+  background: var(--cream);
+  border: 3px solid #e5d8c0;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.template-card:nth-child(odd) { transform: rotate(-1.2deg); }
+.template-card:nth-child(even) { transform: rotate(1.1deg); }
+.template-card:hover {
+  transform: rotate(0deg) translateY(-4px) scale(1.03);
+  box-shadow: var(--shadow-md);
+  z-index: 4;
+}
+.template-card.selected {
+  transform: rotate(0deg) translateY(-3px) scale(1.04);
+  border: 4px solid var(--coral);
+  box-shadow: 4px 7px 0 rgba(236, 112, 88, 0.35), 6px 14px 20px rgba(43, 36, 52, 0.22);
+  z-index: 6;
+}
+
+.template-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 14;
+  overflow: hidden;
+  background: #232a66;
+}
+.template-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.template-dur {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 1px 6px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.template-tag {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  padding: 1px 5px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--coral);
+  color: var(--cream);
+  box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.template-name {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.template-check {
+  position: absolute;
+  top: -14px;
+  right: -12px;
+  z-index: 8;
+  filter: drop-shadow(2px 3px 3px rgba(30, 20, 40, 0.28));
+}
+
+.mini-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 44px;
+  height: 14px;
+  margin-left: -22px;
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 7;
+  clip-path: polygon(4% 0%, 96% 0%, 100% 35%, 94% 65%, 100% 100%, 4% 100%, 0% 60%, 5% 30%);
+}
+
+/* Color swatches & optional sticky note under template grid */
+.template-footer-bar {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.palette-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.swatch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  background: var(--cream);
+  border: 2.5px solid #dfd3bc;
+  box-shadow: 1.5px 3px 0 rgba(43, 36, 52, 0.14);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.swatch-chip.active {
+  border-color: var(--coral);
+  background: #fff3d6;
+  transform: translateY(-2px);
+}
+
+.swatch-dots {
+  display: inline-flex;
+  gap: 2px;
+}
+.swatch-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid #fffdf7;
+}
+
+.sticky-note-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: #fff3b0;
+  border: 3px solid var(--cream);
+  box-shadow: var(--shadow-sm);
+  transform: rotate(-0.8deg);
+}
+
+.sticky-note-label {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.sticky-note-input {
+  width: 150px;
+  padding: 4px 8px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--cream);
+  border: 2.5px dashed #d6a447;
+  outline: none;
+  text-transform: uppercase;
+}
+
+/* ---- Step 3: Music, Cassette Trimmer, Voiceover & SFX Moods ---- */
+.music-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.music-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--cream);
+  border: 3px solid #e5d8c0;
+  box-shadow: 2px 3px 0 rgba(43, 36, 52, 0.15);
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.12s ease;
+}
+
+.music-chip:hover { transform: translateY(-2px); }
+.music-chip.selected {
+  background: var(--gold);
+  border-color: var(--cream);
+  box-shadow: 3px 5px 0 rgba(43, 36, 52, 0.24);
+  transform: translateY(-2px);
+}
+
+.audition-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(43, 36, 52, 0.12);
+  color: var(--ink);
+  font-size: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.audition-btn:hover { background: var(--coral); color: var(--cream); }
+
+.custom-audio-chip {
+  background: var(--sage);
+  color: var(--cream);
+  border-color: var(--cream);
+}
+
+.voice-ready-chip {
+  background: var(--plum);
+  color: var(--cream);
+  border-color: var(--cream);
+}
+
+.chip-clear {
+  background: rgba(255, 255, 255, 0.28);
+  border: none;
+  color: var(--cream);
+  font-weight: 700;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+/* Paper Cassette Start-Time Trimmer */
+.cassette-trim-bar {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--cream);
+  border: 3px solid #dfd3bc;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cassette-label {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.paper-range {
+  flex: 1;
+  min-width: 120px;
+  accent-color: var(--coral);
+  cursor: pointer;
+}
+
+.audio-controls-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 2.5px dashed rgba(43, 36, 52, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vol-sliders {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.vol-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink);
+  background: rgba(255, 253, 247, 0.72);
+  padding: 4px 10px;
+}
+
+.vol-item input {
+  width: 72px;
+  accent-color: var(--coral);
+  cursor: pointer;
+}
+
+/* ---- Right Column: Cutting Mat Live Video Board & Multi-Format Download ---- */
+.preview-board {
+  position: sticky;
+  top: 16px;
+  padding: 18px 18px 20px;
+  background-color: #2f6c5e;
+  background-image: var(--tex-mat);
+  background-size: 320px 320px;
+  border: 6px solid var(--cream);
+  box-shadow: var(--shadow-lg);
+  transform: rotate(0.5deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.player-paper-frame {
+  position: relative;
+  width: 100%;
+  max-width: 310px;
+  padding: 8px;
+  background: var(--cream);
+  box-shadow: 5px 10px 22px rgba(10, 15, 25, 0.42);
+  transform: rotate(-0.7deg);
+  transition: max-width 0.18s ease;
+}
+
+.player-paper-frame.frame-square {
+  max-width: 350px;
+}
+
+.player-paper-frame.frame-wide {
+  max-width: 380px;
+}
+
+.player-inner {
+  width: 100%;
+  overflow: hidden;
+  background: #232a66;
+}
+
+.export-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.format-chips {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.fmt-chip {
+  padding: 5px 10px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2.5px solid #e2d6be;
+  box-shadow: 1.5px 3px 0 rgba(15, 25, 22, 0.25);
+  cursor: pointer;
+}
+
+.fmt-chip.active {
+  background: var(--gold);
+  border-color: var(--cream);
+  transform: translateY(-2px);
+}
+
+.download-btn-full {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 19px;
+  letter-spacing: 0.6px;
+}
+
+/* ---- Tactile Paper Progress Bar ---- */
+.render-progress-wrap {
+  width: 100%;
+  background: var(--cream);
+  padding: 11px 14px;
+  border: 3px solid #e2d5bc;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.render-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.render-bar-track {
+  width: 100%;
+  height: 18px;
+  background: #ebe0ca;
+  border: 2px solid #d4c5a9;
+  overflow: hidden;
+}
+
+.render-bar-fill {
+  height: 100%;
+  background: repeating-linear-gradient(-45deg, var(--coral) 0 12px, #f28974 12px 24px);
+  transition: width 0.25s ease;
+}
+
+.error-slip {
+  width: 100%;
+  padding: 9px 12px;
+  background: #ffe3df;
+  border: 3px solid var(--coral);
+  color: #8f2219;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* ---- Celebratory Cut-Paper Confetti Burst on Download Complete ---- */
+.confetti-burst {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99;
+  overflow: hidden;
+}
+
+@keyframes confettiFall {
+  0% { transform: translateY(-40px) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+}
+
+.confetti-scrap {
+  position: absolute;
+  top: -20px;
+  width: 16px;
+  height: 14px;
+  clip-path: polygon(50% 0%, 100% 85%, 8% 100%);
+  animation: confettiFall 2.2s ease-in forwards;
+}

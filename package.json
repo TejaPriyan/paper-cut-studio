@@ -1,0 +1,46 @@
+{
+  "name": "paper-collage",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "web": "node server/index.mjs",
+    "web:build": "vite build",
+    "web:dev": "vite",
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "sfx": "python make_sfx.py",
+    "ui-assets": "python make_ui_assets.py",
+    "render": "remotion render src/index.ts PaperCollage out/paper-collage.mp4",
+    "render:extended": "remotion render src/index.ts PaperCollageExtended out/paper-collage-extended.mp4",
+    "render:square": "remotion render src/index.ts PaperCollageSquare out/paper-collage-square.mp4",
+    "render:wide": "remotion render src/index.ts PaperCollageWide out/paper-collage-wide.mp4",
+    "render:newyear": "remotion render src/index.ts NewYearBurst out/new-year-burst.mp4",
+    "render:birthday": "remotion render src/index.ts BirthdayBurst out/birthday-burst.mp4",
+    "render:travel": "remotion render src/index.ts TravelRecap out/travel-recap.mp4",
+    "render:space": "remotion render src/index.ts SpaceLaunch out/space-launch.mp4",
+    "render:gif": "remotion render src/index.ts NewYearBurst out/new-year-burst.gif --image-format=png",
+    "render:preview": "remotion render src/index.ts PaperCollage out/preview.mp4 --scale=0.5",
+    "render:batch": "node scripts/batch-render.mjs batch-example.json"
+  },
+  "dependencies": {
+    "@imgly/background-removal": "^1.7.0",
+    "@remotion/bundler": "^4.0.300",
+    "@remotion/cli": "4.0.300",
+    "@remotion/player": "^4.0.300",
+    "@remotion/renderer": "^4.0.300",
+    "@remotion/zod-types": "^4.0.300",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "remotion": "4.0.300",
+    "zod": "^3.22.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "5.8.3",
+    "vite": "^8.4.6"
+  }
+}
